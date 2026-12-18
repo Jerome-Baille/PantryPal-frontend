@@ -17,6 +17,7 @@
 
   @media screen and (max-width: 768px) {
     width: auto;
+    border-radius: 0;
   }
 }
 
@@ -58,6 +59,10 @@
   @media screen and (max-width: 600px) {
     ::ng-deep .mat-horizontal-stepper-header-container {
       display: none;
+    }
+
+    ::ng-deep .mat-horizontal-content-container {
+      padding: 0;
     }
   }
 }
