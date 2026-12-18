@@ -1,9 +1,11 @@
 import { Component, OnInit, OnDestroy, inject, viewChild } from '@angular/core';
 import { FormArray, FormBuilder, FormGroup, Validators, FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Observable, forkJoin, merge, Subscription } from 'rxjs';
+import { Observable, concat, forkJoin, merge, of, Subscription } from 'rxjs';
+import { map, switchMap, toArray } from 'rxjs/operators';
 import { Book as BookModel } from 'src/app/shared/models/book.model';
 import { Recipe } from 'src/app/shared/models/recipe.model';
+import { RecipeIngredient } from 'src/app/shared/models/recipe-ingredient.model';
 import { BookService } from 'src/app/core/services/book.service';
 import { RecipeService } from 'src/app/core/services/recipe.service';
 import { ItemService } from 'src/app/core/services/item.service';
@@ -21,6 +23,10 @@ import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { TranslateModule } from '@ngx-translate/core';
 import { LanguageService } from '../../../core/services/language.service';
+
+type LocalSection = { id: number; name: string; displayOrder: number };
+type TimerFormValue = { id?: number; name: string; hours: number; minutes: number; seconds: number };
+type FormIngredient = RecipeIngredient & { displayOrder?: number };
 
 @Component({
   selector: 'app-recipe-form',
@@ -139,6 +145,9 @@ export class RecipeFormComponent implements OnInit, OnDestroy {
         notes: ['']
       }),
       ingredients: this.fb.array([]),
+      // Sections d'ingrédients { id, name, displayOrder }.
+      // En création, les ids sont temporaires (négatifs) jusqu'à la soumission.
+      sections: this.fb.array([]),
       timers: this.fb.array([]) // timers: now with hours/minutes/seconds
     });
   }
@@ -317,41 +326,37 @@ export class RecipeFormComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Création : recette -> sections -> ingrédients -> timers.
+   * Les sections et ingrédients ont besoin de l'id de la recette, ils ne peuvent
+   * donc être créés qu'une fois la recette enregistrée.
+   */
   handleCreateSubmit() {
     const recipe = this.recipeForm.get('recipe')!.value;
-    const ingredients = (this.recipeForm.get('ingredients') as FormArray).value;
-    // Extract timers from form without mapping them here
-    const timersRaw = (this.recipeForm.get('timers') as FormArray).value as { id?: number; name: string; hours: number; minutes: number; seconds: number }[];
+    const ingredients = (this.recipeForm.get('ingredients') as FormArray).value as FormIngredient[];
+    const sections = (this.recipeForm.get('sections') as FormArray).value as LocalSection[];
+    const timersRaw = (this.recipeForm.get('timers') as FormArray).value as TimerFormValue[];
 
-    // Remove timers from initial recipe creation; they will be created separately.
-    this.recipeService.createRecipe(this.book, recipe, ingredients, [], this.selectedImage || undefined).subscribe({
-      next: (recipeResponse) => {
+    // Sans section, on garde le comportement historique (ingrédients envoyés avec la recette).
+    // Avec des sections, les ingrédients sont créés après, avec les vrais ids de section.
+    const hasSections = sections.length > 0;
+
+    this.recipeService.createRecipe(
+      this.book, recipe, hasSections ? [] : ingredients, [], this.selectedImage || undefined
+    ).pipe(
+      switchMap((recipeResponse) => {
         const recipeId = recipeResponse.id;
-        // Create timers separately for new ones (without an id)
-        const timerObservables = timersRaw
-          .filter((t) => !t.id)
-          .map((t) => {
-            const newTimer = {
-              name: t.name,
-              timeInSeconds: (Number(t.hours) * 3600) + (Number(t.minutes) * 60) + Number(t.seconds),
-              recipeId: recipeId // include recipeId if backend requires it
-            };
-            return this.itemService.createTimer(newTimer);
-          });
-        if (timerObservables.length > 0) {
-          forkJoin(timerObservables).subscribe({
-            next: () => {
-              this.resetForm();
-              this.snackbarService.showSuccess('Recipe and timers created successfully!');
-              this.router.navigate(['/recipe/detail', recipeId]);
-            },
-            error: (error: unknown) => this.snackbarService.showError(String(error))
-          });
-        } else {
-          this.resetForm();
-          this.snackbarService.showSuccess('Recipe created successfully!');
-          this.router.navigate(['/recipe/detail', recipeId]);
-        }
+        return this.createSections(recipeId, sections).pipe(
+          switchMap((sectionIds) => this.createIngredientsInOrder(recipeId, hasSections ? ingredients : [], sectionIds)),
+          switchMap(() => this.createTimers(recipeId, timersRaw)),
+          map(() => recipeId)
+        );
+      })
+    ).subscribe({
+      next: (recipeId) => {
+        this.resetForm();
+        this.snackbarService.showSuccess('Recipe created successfully!');
+        this.router.navigate(['/recipe/detail', recipeId]);
       },
       error: (error: { error?: { error?: { errors?: { message: string }[] } } }) => {
         this.snackbarService.showError(error.error?.error?.errors?.[0]?.message || 'Error creating recipe');
@@ -360,12 +365,57 @@ export class RecipeFormComponent implements OnInit, OnDestroy {
     });
   }
 
+  // Crée les sections dans l'ordre et renvoie la correspondance id temporaire -> id réel
+  private createSections(recipeId: number, sections: LocalSection[]): Observable<Map<number, number>> {
+    if (sections.length === 0) {
+      return of(new Map<number, number>());
+    }
+    const ordered = [...sections].sort((a, b) => a.displayOrder - b.displayOrder);
+    return concat(
+      ...ordered.map(section =>
+        this.itemService.createRecipeSection({ name: section.name, displayOrder: section.displayOrder, recipeId }).pipe(
+          map(created => [section.id, (created as { id: number }).id] as [number, number])
+        )
+      )
+    ).pipe(
+      toArray(),
+      map(pairs => new Map<number, number>(pairs))
+    );
+  }
+
+  // Création séquentielle pour conserver l'ordre d'affichage dans chaque section
+  private createIngredientsInOrder(recipeId: number, ingredients: FormIngredient[], sectionIds: Map<number, number>): Observable<unknown> {
+    if (ingredients.length === 0) {
+      return of(null);
+    }
+    const ordered = [...ingredients].sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
+    return concat(
+      ...ordered.map(ingredient => {
+        const tempId = ingredient.recipeSectionId;
+        const realSectionId = tempId != null ? sectionIds.get(tempId) : undefined;
+        return this.ingredientService.createIngredient(recipeId, { ...ingredient, recipeSectionId: realSectionId } as RecipeIngredient);
+      })
+    ).pipe(toArray());
+  }
+
+  private createTimers(recipeId: number, timers: TimerFormValue[]): Observable<unknown> {
+    const timerObservables = timers
+      .filter((t) => !t.id)
+      .map((t) => this.itemService.createTimer({
+        name: t.name,
+        timeInSeconds: (Number(t.hours) * 3600) + (Number(t.minutes) * 60) + Number(t.seconds),
+        recipeId
+      }));
+    return timerObservables.length > 0 ? forkJoin(timerObservables) : of(null);
+  }
+
   handleUpdateSubmit() {
     if (!this.recipe) return;
-    
+
     const recipeId = this.recipe.id;
     const updatedRecipe = { ...this.recipe, ...this.recipeForm.value };
     delete updatedRecipe.timers;
+    delete updatedRecipe.sections;
     const recipeUpdates: Observable<unknown>[] = [];
     const ingredientObservables: Observable<unknown>[] = [];
 
@@ -396,12 +446,18 @@ export class RecipeFormComponent implements OnInit, OnDestroy {
             this.ingredientService.updateIngredient(ingredientId, { name: newName })
           );
         }
-        if (control.get('quantity')?.dirty || control.get('unit')?.dirty || control.get('recipeSectionId')?.dirty) {
+        if (
+          control.get('quantity')?.dirty ||
+          control.get('unit')?.dirty ||
+          control.get('recipeSectionId')?.dirty ||
+          control.get('displayOrder')?.dirty
+        ) {
           ingredientObservables.push(
             this.itemService.updateRecipeIngredient(id, {
               quantity: control.value.quantity,
               unit: control.value.unit,
-              recipeSectionId: control.value.recipeSectionId
+              recipeSectionId: control.value.recipeSectionId,
+              displayOrder: control.value.displayOrder
             })
           );
         }
@@ -490,6 +546,7 @@ export class RecipeFormComponent implements OnInit, OnDestroy {
     // Reset the form values and any other necessary state variables
     this.recipeForm.reset();
     this.ingredients.clear();
+    (this.recipeForm.get('sections') as FormArray).clear();
     this.recipeForm.markAsUntouched();
 
     this.recipeForm.get('Book.title')?.setErrors(null);
@@ -537,23 +594,23 @@ export class RecipeFormComponent implements OnInit, OnDestroy {
     const input = event.target as HTMLInputElement;
     if (input.files && input.files[0]) {
       const file = input.files[0];
-      
+
       // Validate file type
       const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/avif'];
       if (!allowedTypes.includes(file.type)) {
         this.snackbarService.showError('Invalid file type. Only JPEG, PNG, WebP, and AVIF are allowed.');
         return;
       }
-      
+
       // Validate file size (10MB)
       if (file.size > 10 * 1024 * 1024) {
         this.snackbarService.showError('File size exceeds 10MB limit.');
         return;
       }
-      
+
       this.selectedImage = file;
       this.isFormModified = true;
-      
+
       // Create preview
       const reader = new FileReader();
       reader.onload = (e: ProgressEvent<FileReader>) => {

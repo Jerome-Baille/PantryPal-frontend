@@ -1,185 +1,106 @@
-<div [formGroup]="recipeForm">
-  <div formArrayName="ingredients">
-    <!-- No section group - only show if it has ingredients -->
-    @if (getIngredientsForSection(null).length > 0) {
-      <div
-        class="no-section-group"
-        cdkDropList
-        [cdkDropListData]="null"
-        (cdkDropListDropped)="drop($event)"
-        cdkDropListGroup>
-        @for (ingredientForm of getIngredientsForSection(null); track i; let i = $index) {
-          <div
-            [formGroupName]="getFormGroupIndex(ingredientForm)"
-            class="ingredient-container"
-            cdkDrag>
-            <span cdkDragHandle class="material-symbols-outlined drag-handle" aria-hidden="true">drag_indicator</span>
-            <div class="content-wrapper">
-              <div formGroupName="Ingredient">
-                <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                  <mat-label>{{ 'NAME' | translate }}</mat-label>
-                  <input matInput formControlName="name" placeholder="Enter ingredient name" id="ingredient-name-{{getFormGroupIndex(ingredientForm)}}">
-                  @if (ingredientForm.get('Ingredient.name')?.invalid) {
-                    <mat-error>
-                      {{ 'NAME_REQUIRED' | translate }}
-                    </mat-error>
-                  }
-                </mat-form-field>
-              </div>
-              <div class="quantity-unit-row">
-                <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                  <mat-label>{{ 'QUANTITY' | translate }}</mat-label>
-                  <input matInput type="number" inputmode="decimal" formControlName="quantity" placeholder="Enter quantity" id="ingredient-quantity-{{getFormGroupIndex(ingredientForm)}}">
-                  @if (ingredientForm.get('quantity')?.invalid) {
-                    <mat-error>
-                      {{ 'QUANTITY_REQUIRED' | translate }}
-                    </mat-error>
-                  }
-                </mat-form-field>
-                <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                  <mat-label>{{ 'UNIT' | translate }}</mat-label>
-                  <input matInput
-                    formControlName="unit"
-                    placeholder="Enter unit"
-                    id="ingredient-unit-{{getFormGroupIndex(ingredientForm)}}"
-                    [matAutocomplete]="unitAuto">
-                    <mat-autocomplete #unitAuto="matAutocomplete" [displayWith]="displayUnit.bind(this)">
-                      @for (unit of getFilteredUnits(getFormGroupIndex(ingredientForm)) | async; track unit.value) {
-                        <mat-option [value]="unit.value">
-                          {{ unit.key | translate }}
-                        </mat-option>
-                      }
-                    </mat-autocomplete>
-                    @if (ingredientForm.get('unit')?.invalid) {
-                      <mat-error>
-                        {{ 'UNIT_REQUIRED' | translate }}
-                      </mat-error>
+<div [formGroup]="recipeForm" class="ingredients">
+  <div class="groups" cdkDropListGroup>
+    @for (group of groups; track group.key) {
+      <section class="section-group" [class.no-section-group]="group.id === null">
+        <div class="section-header">
+          <span class="material-symbols-outlined" aria-hidden="true">{{ group.id === null ? 'restaurant' : 'label' }}</span>
+          @if (group.id === null) {
+            {{ (hasSections ? 'NO_SECTION' : 'INGREDIENTS') | translate }}
+          } @else {
+            {{ group.name }}
+          }
+        </div>
+
+        <div class="ingredient-list" cdkDropList [cdkDropListData]="group.id" (cdkDropListDropped)="drop($event)">
+          @for (ctrl of getIngredientsForSection(group.id); track ctrl) {
+            <div class="ingredient-container" [formGroup]="ctrl" cdkDrag>
+              <span cdkDragHandle class="material-symbols-outlined drag-handle" aria-hidden="true">drag_indicator</span>
+              <div class="content-wrapper">
+                <div formGroupName="Ingredient">
+                  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                    <mat-label>{{ 'NAME' | translate }}</mat-label>
+                    <input matInput formControlName="name" placeholder="Enter ingredient name"
+                      [id]="'ingredient-name-' + getFormGroupIndex(ctrl)">
+                    @if (ctrl.get('Ingredient.name')?.invalid) {
+                      <mat-error>{{ 'NAME_REQUIRED' | translate }}</mat-error>
                     }
                   </mat-form-field>
                 </div>
-                <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                  <mat-label>{{ 'SECTION_LABEL' | translate }}</mat-label>
-                  <select matNativeControl formControlName="recipeSectionId"
-                    (change)="onSectionChange(ingredientForm, { value: ingredientForm.get('recipeSectionId')?.value })" id="ingredient-section-{{getFormGroupIndex(ingredientForm)}}">
-                    <option [ngValue]="null">{{ 'NO_SECTION' | translate }}</option>
-                    @for (section of recipeSections; track section.id) {
-                      <option [ngValue]="section.id">
-                        {{ section.name }}
-                      </option>
+                <div class="quantity-unit-row">
+                  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                    <mat-label>{{ 'QUANTITY' | translate }}</mat-label>
+                    <input matInput type="number" inputmode="decimal" formControlName="quantity"
+                      placeholder="Enter quantity" [id]="'ingredient-quantity-' + getFormGroupIndex(ctrl)">
+                    @if (ctrl.get('quantity')?.invalid) {
+                      <mat-error>{{ 'QUANTITY_REQUIRED' | translate }}</mat-error>
                     }
-                    <option value="create">{{ 'CREATE_SECTION' | translate }}</option>
-                  </select>
-                </mat-form-field>
+                  </mat-form-field>
+                  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                    <mat-label>{{ 'UNIT' | translate }}</mat-label>
+                    <input matInput formControlName="unit" placeholder="Enter unit"
+                      [id]="'ingredient-unit-' + getFormGroupIndex(ctrl)" [matAutocomplete]="unitAuto">
+                    <mat-autocomplete #unitAuto="matAutocomplete" [displayWith]="displayUnit">
+                      @for (unit of getFilteredUnits(ctrl) | async; track unit.value) {
+                        <mat-option [value]="unit.value">{{ unit.key | translate }}</mat-option>
+                      }
+                    </mat-autocomplete>
+                    @if (ctrl.get('unit')?.invalid) {
+                      <mat-error>{{ 'UNIT_REQUIRED' | translate }}</mat-error>
+                    }
+                  </mat-form-field>
+                </div>
               </div>
               <div class="remove-button-container">
-                <button mat-icon-button type="button" class="desktop-only remove-btn" [attr.aria-label]="'REMOVE_INGREDIENT' | translate" (click)="onRemoveIngredient(getFormGroupIndex(ingredientForm))">
+                <button mat-icon-button type="button" class="desktop-only remove-btn"
+                  [attr.aria-label]="'REMOVE_INGREDIENT' | translate" (click)="onRemoveIngredient(ctrl)">
                   <span class="material-symbols-outlined" aria-hidden="true">delete</span>
                 </button>
-                <button mat-stroked-button type="button" class="mobile-only remove-btn" (click)="onRemoveIngredient(getFormGroupIndex(ingredientForm))">
+                <button mat-stroked-button type="button" class="mobile-only remove-btn" (click)="onRemoveIngredient(ctrl)">
                   <span class="material-symbols-outlined" aria-hidden="true">delete</span>
                   {{ 'REMOVE' | translate }}
                 </button>
               </div>
             </div>
+          } @empty {
+            <p class="empty-hint">{{ 'SECTION_EMPTY' | translate }}</p>
           }
         </div>
-      }
 
-      <!-- Sections groups - only show non-empty sections -->
-      @for (section of recipeSections; track section.id) {
-        @if (getIngredientsForSection(section.id).length > 0) {
-          <div
-            class="section-group"
-            cdkDropList
-            [cdkDropListData]="section.id"
-            (cdkDropListDropped)="drop($event)">
-            <div class="section-header">{{ section.name }}</div>
-            @for (ingredientForm of getIngredientsForSection(section.id); track i; let i = $index) {
-              <div
-                [formGroupName]="getFormGroupIndex(ingredientForm)"
-                class="ingredient-container"
-                cdkDrag>
-                <span cdkDragHandle class="material-symbols-outlined drag-handle" aria-hidden="true">drag_indicator</span>
-                <div class="content-wrapper">
-                  <div formGroupName="Ingredient">
-                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                      <mat-label>{{ 'NAME' | translate }}</mat-label>
-                      <input matInput formControlName="name" placeholder="Enter ingredient name" id="section-ingredient-name-{{getFormGroupIndex(ingredientForm)}}">
-                      @if (ingredientForm.get('Ingredient.name')?.invalid) {
-                        <mat-error>
-                          {{ 'NAME_REQUIRED' | translate }}
-                        </mat-error>
-                      }
-                    </mat-form-field>
-                  </div>
-                  <div class="quantity-unit-row">
-                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                      <mat-label>{{ 'QUANTITY' | translate }}</mat-label>
-                      <input matInput type="number" inputmode="decimal" formControlName="quantity" placeholder="Enter quantity" id="section-ingredient-quantity-{{getFormGroupIndex(ingredientForm)}}">
-                      @if (ingredientForm.get('quantity')?.invalid) {
-                        <mat-error>
-                          {{ 'QUANTITY_REQUIRED' | translate }}
-                        </mat-error>
-                      }
-                    </mat-form-field>
-                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                      <mat-label>{{ 'UNIT' | translate }}</mat-label>
-                      <input matInput
-                        formControlName="unit"
-                        placeholder="Enter unit"
-                        id="section-ingredient-unit-{{getFormGroupIndex(ingredientForm)}}"
-                        [matAutocomplete]="sectionUnitAuto">
-                        <mat-autocomplete #sectionUnitAuto="matAutocomplete" [displayWith]="displayUnit.bind(this)">
-                          @for (unit of getFilteredUnits(getFormGroupIndex(ingredientForm)) | async; track unit.value) {
-                            <mat-option [value]="unit.value">
-                              {{ unit.key | translate }}
-                            </mat-option>
-                          }
-                        </mat-autocomplete>
-                        @if (ingredientForm.get('unit')?.invalid) {
-                          <mat-error>
-                            {{ 'UNIT_REQUIRED' | translate }}
-                          </mat-error>
-                        }
-                      </mat-form-field>
-                    </div>
-                    <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                      <mat-label>{{ 'SECTION_LABEL' | translate }}</mat-label>
-                      <select matNativeControl formControlName="recipeSectionId"
-                    (change)="onSectionChange(ingredientForm, { value: ingredientForm.get('recipeSectionId')?.value })" id="section-ingredient-section-{{getFormGroupIndex(ingredientForm)}}">
-                        <option [ngValue]="null">{{ 'NO_SECTION' | translate }}</option>
-                        @for (section of recipeSections; track section.id) {
-                          <option [ngValue]="section.id">
-                            {{ section.name }}
-                          </option>
-                        }
-                        <option value="create">{{ 'CREATE_SECTION' | translate }}</option>
-                      </select>
-                    </mat-form-field>
-                  </div>
-                  <div class="remove-button-container">
-                    <button mat-icon-button type="button" class="desktop-only remove-btn" [attr.aria-label]="'REMOVE_INGREDIENT' | translate" (click)="onRemoveIngredient(getFormGroupIndex(ingredientForm))">
-                  <span class="material-symbols-outlined" aria-hidden="true">delete</span>
-                </button>
-                    <button mat-stroked-button type="button" class="mobile-only remove-btn" (click)="onRemoveIngredient(getFormGroupIndex(ingredientForm))">
-                  <span class="material-symbols-outlined" aria-hidden="true">delete</span>
-                  {{ 'REMOVE' | translate }}
-                </button>
-                  </div>
-                </div>
-              }
-            </div>
-          }
-        }
-      </div>
+        <div class="section-footer">
+          <button mat-button type="button" (click)="addIngredient(group.id)">
+            <span class="material-symbols-outlined" aria-hidden="true">add</span>
+            {{ 'ADD_INGREDIENT' | translate }}
+          </button>
+        </div>
+      </section>
+    }
+  </div>
 
-      <div class="button-container">
-        <button mat-flat-button color="primary" type="button" (click)="addIngredient()">
-          <span class="material-symbols-outlined" aria-hidden="true">add</span>
-          {{ 'ADD_INGREDIENT' | translate }}
-        </button>
-        <button mat-stroked-button type="button" (click)="addSaltAndPepper()">
-          {{ 'ADD_SALT_PEPPER' | translate }}
-        </button>
-      </div>
+  @if (addingSection) {
+    <div class="new-section">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ 'SECTION_NAME' | translate }}</mat-label>
+        <input matInput id="new-section-name" [value]="newSectionName"
+          (input)="newSectionName = $any($event.target).value"
+          (keydown.enter)="$event.preventDefault(); confirmAddSection()"
+          (keydown.escape)="cancelAddSection()">
+      </mat-form-field>
+      <button mat-flat-button color="primary" type="button" [disabled]="!newSectionName.trim()" (click)="confirmAddSection()">
+        {{ 'ADD_SECTION' | translate }}
+      </button>
+      <button mat-stroked-button type="button" (click)="cancelAddSection()">
+        {{ 'CANCEL' | translate }}
+      </button>
     </div>
+  }
+
+  <div class="button-container">
+    <button mat-stroked-button type="button" [disabled]="addingSection" (click)="startAddSection()">
+      <span class="material-symbols-outlined" aria-hidden="true">add</span>
+      {{ 'ADD_SECTION' | translate }}
+    </button>
+    <button mat-stroked-button type="button" (click)="addSaltAndPepper()">
+      {{ 'ADD_SALT_PEPPER' | translate }}
+    </button>
+  </div>
+</div>

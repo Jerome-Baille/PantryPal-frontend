@@ -15,18 +15,19 @@ $danger: #dc3545;
   width: 100%;
 }
 
-/* Groups (one card per section) */
-.section-group,
-.no-section-group {
+/* Cartes (une par section) */
+.groups {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.section-group {
   overflow: hidden;
   background-color: #fff;
   border: 1px solid $border;
   border-radius: 12px;
   box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
-
-  &:not(:first-child) {
-    margin-top: 16px;
-  }
 }
 
 .section-header {
@@ -41,9 +42,41 @@ $danger: #dc3545;
   color: $accent;
   background-color: $accent-soft;
   border-bottom: 1px solid $border;
+
+  .material-symbols-outlined {
+    font-size: 18px;
+  }
 }
 
-/* Rows */
+.no-section-group .section-header {
+  color: $muted;
+  background-color: $surface;
+}
+
+.ingredient-list {
+  min-height: 12px;
+}
+
+.empty-hint {
+  margin: 0;
+  padding: 16px;
+  font-size: 13px;
+  text-align: center;
+  color: $muted;
+}
+
+.section-footer {
+  padding: 8px 12px;
+  border-top: 1px solid #f0f1f4;
+  background-color: $surface;
+
+  button .material-symbols-outlined {
+    margin-right: 4px;
+    font-size: 20px;
+  }
+}
+
+/* Lignes */
 .ingredient-container {
   display: flex;
   align-items: flex-start;
@@ -94,11 +127,6 @@ $danger: #dc3545;
         min-width: 0;
       }
     }
-
-    > mat-form-field {
-      flex: 1.2;
-      min-width: 0;
-    }
   }
 
   .remove-button-container {
@@ -116,6 +144,27 @@ $danger: #dc3545;
 
   .material-symbols-outlined {
     font-size: 22px;
+  }
+}
+
+/* Création d'une section */
+.new-section {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 16px;
+  background-color: $surface;
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+
+  mat-form-field {
+    flex: 1 1 220px;
+  }
+
+  button {
+    margin-top: 8px;
   }
 }
 
@@ -195,8 +244,7 @@ $danger: #dc3545;
       width: 100%;
 
       div[formGroupName='Ingredient'],
-      .quantity-unit-row,
-      > mat-form-field {
+      .quantity-unit-row {
         flex: none;
         width: 100%;
       }

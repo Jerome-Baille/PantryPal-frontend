@@ -48,7 +48,6 @@
     "UNIT": "Unit",
     "UNIT_REQUIRED": "Unit is required.",
     "NO_SECTION": "No section",
-    "CREATE_SECTION": "+ Create New Section",
     "ADD_INGREDIENT": "Add Ingredient",
     "ADD_SALT_PEPPER": "Salt & Pepper",
     "LANGUAGE": "Language Settings",
@@ -187,12 +186,14 @@
     "TIMERS_HINT": "Optional. Timers appear on the recipe page so you can start them while cooking.",
     "REMOVE_TIMER": "Remove timer",
     "REMOVE_INGREDIENT": "Remove ingredient",
-    "SECTION_LABEL": "Section",
     "NOTES_HINT": "Optional: tips, variations, storage advice...",
     "STEP_BASICS_SUBTITLE": "Give your recipe a name, a photo and tell us where it comes from.",
     "RECIPE_DETAILS": "Recipe details",
     "REMOVE_IMAGE": "Remove image",
     "STEP_BASICS": "The Basics",
     "STEP_METHOD": "Method & Timers",
-    "STEP_FINISHING": "Finishing Touches"
+    "STEP_FINISHING": "Finishing Touches",
+    "ADD_SECTION": "Add Section",
+    "SECTION_NAME": "Section Name",
+    "SECTION_EMPTY": "This section is empty"
 }

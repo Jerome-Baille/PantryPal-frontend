@@ -48,7 +48,6 @@
     "UNIT": "Unité",
     "UNIT_REQUIRED": "L'unité est obligatoire.",
     "NO_SECTION": "Pas de section",
-    "CREATE_SECTION": "+ Créer une nouvelle section",
     "ADD_INGREDIENT": "Ajouter un ingrédient",
     "ADD_SALT_PEPPER": "Sel & Poivre",
     "LANGUAGE": "Paramètres de langue",
@@ -187,12 +186,14 @@
     "TIMERS_HINT": "Facultatif. Les minuteurs apparaissent sur la page de la recette pour les lancer en cuisinant.",
     "REMOVE_TIMER": "Supprimer le minuteur",
     "REMOVE_INGREDIENT": "Supprimer l'ingrédient",
-    "SECTION_LABEL": "Section",
     "NOTES_HINT": "Facultatif : astuces, variantes, conservation...",
     "STEP_BASICS_SUBTITLE": "Donnez un nom et une photo à votre recette, et indiquez d'où elle vient.",
     "RECIPE_DETAILS": "Détails de la recette",
     "REMOVE_IMAGE": "Supprimer l'image",
     "STEP_BASICS": "Les bases",
     "STEP_METHOD": "Méthode et minuteurs",
-    "STEP_FINISHING": "Touches finales"
+    "STEP_FINISHING": "Touches finales",
+    "ADD_SECTION": "Ajouter une section",
+    "SECTION_NAME": "Nom de la section",
+    "SECTION_EMPTY": "Cette section est vide"
 }
