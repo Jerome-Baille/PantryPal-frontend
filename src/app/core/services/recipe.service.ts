@@ -109,7 +109,7 @@ export class RecipeService {
     return this.http.get<Recipe & { isFavorited?: boolean; RecipeIngredients?: unknown[] }>(`${this.recipesURL}/${id}`, { withCredentials: true });
   }
 
-  updateRecipe(id: number, recipe: Recipe, image?: File): Observable<RecipeResponse> {
+  updateRecipe(id: number, recipe: Recipe, image?: File, bookId?: number): Observable<RecipeResponse> {
     const formData = new FormData();
     
     // Add recipe fields to FormData
@@ -120,6 +120,7 @@ export class RecipeService {
     if (recipe.servings !== undefined && recipe.servings !== null) {
       formData.append('servings', recipe.servings.toString());
     }
+    if (bookId) formData.append('bookId', bookId.toString());
     if (image) formData.append('image', image);
     
     return this.http.put<RecipeResponse>(`${this.recipesURL}/${id}`, formData, { withCredentials: true });

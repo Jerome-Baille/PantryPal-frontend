@@ -240,35 +240,15 @@ export class RecipeFormComponent implements OnInit, OnDestroy {
         }
       });
     } else {
-      const bookValue = {
-        id: selectedBook.id || null,
-        title: selectedBook.title,
-        author: selectedBook.author
-      };
-
-      // If the selected book has an ID, update the book ID directly in the recipe
-      if (bookValue.id) {
-        this.recipeForm.patchValue({
-          Book: bookValue
-        });
-        this.isFormModified = true;
-      } else {
-        // If the selected book is a new book, create the new book and update the recipe's bookId
-        this.bookService.createBook({
+      // The book is only saved, and created if it is new, when the recipe is submitted
+      this.recipeForm.patchValue({
+        Book: {
+          id: selectedBook.id || null,
           title: selectedBook.title,
           author: selectedBook.author
-        }).subscribe((createdBook) => {
-          // Update the recipe's bookId with the ID of the newly created book
-          this.recipeForm.patchValue({
-            Book: {
-              id: createdBook.id, // Assign the ID of the created book
-              title: selectedBook.title,
-              author: selectedBook.author
-            }
-          });
-          this.isFormModified = true;
-        });
-      }
+        }
+      });
+      this.isFormModified = true;
     }
   }
 
@@ -409,6 +389,13 @@ export class RecipeFormComponent implements OnInit, OnDestroy {
     return timerObservables.length > 0 ? forkJoin(timerObservables) : of(null);
   }
 
+  // Id of the newly selected book, created first if needed
+  private getChangedBookId(book: BookModel, bookChanged: boolean): Observable<number | undefined> {
+    if (!bookChanged) return of(undefined);
+    if (book.id) return of(book.id);
+    return this.bookService.createBook({ title: book.title, author: book.author }).pipe(map(created => created.id));
+  }
+
   handleUpdateSubmit() {
     if (!this.recipe) return;
 
@@ -428,8 +415,14 @@ export class RecipeFormComponent implements OnInit, OnDestroy {
         notes: this.recipe.notes
       };
 
-      if (JSON.stringify(currentRecipe) !== JSON.stringify(originalRecipe)) {
-        recipeUpdates.push(this.recipeService.updateRecipe(recipeId, updatedRecipe.recipe, this.selectedImage || undefined));
+      const book = this.recipeForm.get('Book')!.value as BookModel;
+      const bookChanged = book.id !== this.recipe.Book?.id;
+
+      if (bookChanged || JSON.stringify(currentRecipe) !== JSON.stringify(originalRecipe)) {
+        recipeUpdates.push(this.getChangedBookId(book, bookChanged).pipe(
+          switchMap(bookId =>
+            this.recipeService.updateRecipe(recipeId, updatedRecipe.recipe, this.selectedImage || undefined, bookId))
+        ));
       }
     }
 

@@ -1,5 +1,6 @@
 <div [formGroup]="bookForm">
-  <mat-radio-group formControlName="bookSelection" class="book-form-header">
+  <mat-radio-group formControlName="bookSelection" class="book-form-header"
+    (change)="onBookSelectionChange()">
     <mat-radio-button value="existing">
       {{ 'SELECT_EXISTING_BOOK' | translate }}
     </mat-radio-button>
