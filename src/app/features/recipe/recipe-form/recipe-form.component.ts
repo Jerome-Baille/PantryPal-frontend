@@ -438,15 +438,10 @@ export class RecipeFormComponent implements OnInit, OnDestroy {
     ingredientsArray.controls.forEach(control => {
       const id = control.get('id')?.value;
       if (id && control.dirty) {
-        // Update existing ingredient
-        if (control.get('Ingredient.name')?.dirty) {
-          const ingredientId = control.get('Ingredient.id')?.value;
-          const newName = control.get('Ingredient.name')?.value;
-          ingredientObservables.push(
-            this.ingredientService.updateIngredient(ingredientId, { name: newName })
-          );
-        }
+        // Update existing ingredient. A new name only applies to this recipe.
+        const nameChanged = control.get('Ingredient.name')?.dirty;
         if (
+          nameChanged ||
           control.get('quantity')?.dirty ||
           control.get('unit')?.dirty ||
           control.get('recipeSectionId')?.dirty ||
@@ -454,6 +449,7 @@ export class RecipeFormComponent implements OnInit, OnDestroy {
         ) {
           ingredientObservables.push(
             this.itemService.updateRecipeIngredient(id, {
+              ...(nameChanged ? { name: control.value.Ingredient.name } : {}),
               quantity: control.value.quantity,
               unit: control.value.unit,
               recipeSectionId: control.value.recipeSectionId,

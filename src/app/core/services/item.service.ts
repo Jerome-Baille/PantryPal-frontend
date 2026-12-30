@@ -11,7 +11,7 @@ export class ItemService {
 
   private itemsURL = environment.itemsURL;
 
-  updateRecipeIngredient(id: number, ingredient: { quantity?: number; unit?: string; recipeSectionId?: number | null; displayOrder?: number }) {
+  updateRecipeIngredient(id: number, ingredient: { name?: string; quantity?: number; unit?: string; recipeSectionId?: number | null; displayOrder?: number }) {
     return this.http.put(`${this.itemsURL}/recipeIngredients/${id}`, ingredient, { withCredentials: true });
   }
 

@@ -50,6 +50,8 @@ export function authInterceptor(req: HttpRequest<unknown>, next: HttpHandlerFn):
     // Generic 401 Unauthorized — only attempt refresh if body indicates token issue
     if (error instanceof HttpErrorResponse && error.status === 401) {
       const body = error.error;
+      // File downloads receive the JSON error as a Blob, which cannot be read synchronously
+      if (body instanceof Blob) return true;
       // If body is an object with an error/message mentioning token, try refresh
       if (body && typeof body === 'object') {
         const msg = String(body.message || body.error || '').toLowerCase();

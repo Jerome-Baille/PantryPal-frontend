@@ -159,8 +159,8 @@ export class RecipeService {
     return this.searchResults;
   }
 
-  downloadRecipeAsPDF(recipe: { id: number }, lang: string): Observable<{ link: string }> {
-    return this.http.get<{ link: string }>(`${this.recipesURL}/${recipe.id}/pdf?language=${lang}`, { withCredentials: true });
+  downloadRecipeAsPDF(recipe: { id: number }, lang: string): Observable<Blob> {
+    return this.http.get(`${this.recipesURL}/${recipe.id}/pdf?language=${lang}`, { withCredentials: true, responseType: 'blob' });
   }
 
   getRecipeIdsFromLocalStorage(): { id: number; multiplier: number }[] {

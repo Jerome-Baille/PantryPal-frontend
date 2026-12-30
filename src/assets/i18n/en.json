@@ -107,6 +107,7 @@
     "DELETE": "Delete",
     "SHARE_ON_WHATSAPP": "Share on WhatsApp",
     "DOWNLOAD_PDF": "Download PDF",
+    "PDF_ERROR": "Unable to generate the PDF",
     "SHARE": "Share",
     "LOGIN_SUCCESS": "Login successful!",
     "LOGIN_FAILED": "Login failed. Please try again.",
