@@ -6,7 +6,6 @@ import { provideServiceWorker } from '@angular/service-worker';
 import { TranslateLoader, TranslateModule } from '@ngx-translate/core';
 import { HttpClient } from '@angular/common/http';
 import { TranslateHttpLoader } from '@ngx-translate/http-loader';
-import { MATERIAL_SANITY_CHECKS } from '@angular/material/core';
 import { IconService } from './core/services/icon.service';
 
 import { routes } from './app.routes';
@@ -28,15 +27,6 @@ export const appConfig: ApplicationConfig = {
       withFetch(),
       withInterceptors([loaderInterceptor, authInterceptor])
     ),
-    // Configure material options
-    {
-      provide: MATERIAL_SANITY_CHECKS,
-      useValue: {
-        doctype: true,
-        theme: true,
-        version: true
-      }
-    },
     AuthService,
     LoaderService,
     IconService,

@@ -1,4 +1,4 @@
-import { Component, Input, inject } from '@angular/core';
+import { Component, Input, inject, ChangeDetectionStrategy } from '@angular/core';
 import { SnackbarService } from '../../../core/services/snackbar.service';
 import { trigger, state, style, animate, transition, keyframes } from '@angular/animations';
 import { MatIconModule } from '@angular/material/icon';
@@ -9,6 +9,7 @@ import { MatIconModule } from '@angular/material/icon';
     imports: [MatIconModule],
     templateUrl: './add-to-shopping-list.component.html',
     styleUrls: ['./add-to-shopping-list.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
     animations: [
         trigger('iconAnimation', [
             state('visible', style({ 

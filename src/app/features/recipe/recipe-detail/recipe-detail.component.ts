@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ViewContainerRef, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, ViewContainerRef, inject, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { CommonModule } from '@angular/common';
@@ -48,6 +48,7 @@ interface RecipeIngredient {
         MatTooltip,
     ],
     templateUrl: './recipe-detail.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrls: ['./recipe-detail.component.scss']
 })
 export class RecipeDetailComponent implements OnInit, OnDestroy {

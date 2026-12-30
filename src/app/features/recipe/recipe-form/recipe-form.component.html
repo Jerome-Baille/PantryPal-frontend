@@ -124,7 +124,7 @@
         </div>
         <div class="step-actions">
           <button mat-stroked-button type="button"
-            [routerLink]="isUpdateMode ? ['/recipe/detail', recipe?.id] : ['/recipe/list']">
+            [routerLink]="isUpdateMode ? ['/recipe/detail', $safeNavigationMigration(recipe?.id)] : ['/recipe/list']">
             {{ 'CANCEL' | translate }}
           </button>
           <button mat-flat-button color="primary" type="button" matStepperNext>

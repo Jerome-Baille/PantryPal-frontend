@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, inject, viewChild } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { FormArray, FormBuilder, FormGroup, Validators, FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, concat, forkJoin, merge, of, Subscription } from 'rxjs';
@@ -49,6 +49,7 @@ type FormIngredient = RecipeIngredient & { displayOrder?: number };
     { provide: STEPPER_GLOBAL_OPTIONS, useValue: { showError: true } }
   ],
   templateUrl: './recipe-form.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./recipe-form.component.scss']
 })
 export class RecipeFormComponent implements OnInit, OnDestroy {

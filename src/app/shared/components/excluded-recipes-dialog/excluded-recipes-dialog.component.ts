@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 
 import { MatDialogRef, MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
@@ -71,6 +71,7 @@ export interface ExcludedRecipesDialogData {
       <button mat-button mat-dialog-close>{{ 'CLOSE' | translate }}</button>
     </mat-dialog-actions>
     `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     mat-dialog-content {
       min-height: 200px;

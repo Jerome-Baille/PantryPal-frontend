@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { HeaderComponent } from './core/header/header.component';
 import { RouterOutlet } from '@angular/router';
 import { IconService } from './core/services/icon.service';
@@ -9,6 +9,7 @@ import { LoaderComponent } from './shared/components/loader/loader.component';
     standalone: true,
     imports: [RouterOutlet, HeaderComponent, LoaderComponent],
     templateUrl: './app.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrls: ['./app.component.scss']
 })
 export class AppComponent {

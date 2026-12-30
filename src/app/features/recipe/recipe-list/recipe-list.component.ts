@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ViewChild, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, ViewChild, inject, ChangeDetectionStrategy } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
 import { MatPaginator, PageEvent } from '@angular/material/paginator';
 import { Observable, Subject, Subscription } from 'rxjs';
@@ -46,6 +46,7 @@ const PAGE_SIZE_KEY = 'recipesPageSize';
         TranslateModule
     ],
     templateUrl: './recipe-list.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrls: ['./recipe-list.component.scss']
 })
 export class RecipeListComponent implements OnInit, OnDestroy {

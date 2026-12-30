@@ -1,4 +1,4 @@
-import { Component, ElementRef, Injector, Input, OnInit, OnDestroy, afterNextRender, inject } from '@angular/core';
+import { Component, ElementRef, Injector, Input, OnInit, OnDestroy, afterNextRender, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormGroup, FormBuilder, Validators, FormArray, AbstractControl, ReactiveFormsModule } from '@angular/forms';
 import { ItemService } from 'src/app/core/services/item.service';
 import { SnackbarService } from 'src/app/core/services/snackbar.service';
@@ -48,6 +48,7 @@ type UnitOption = { value: string; key: string };
     DragDropModule
   ],
   templateUrl: './ingredient-form.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./ingredient-form.component.scss'],
 })
 export class IngredientFormComponent implements OnInit, OnDestroy {

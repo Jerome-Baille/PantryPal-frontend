@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, inject } from '@angular/core';
+import { Component, Input, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
@@ -24,6 +24,7 @@ import { ExcludedRecipesDialogComponent } from '../excluded-recipes-dialog/exclu
     TranslateModule
   ],
   templateUrl: './sharing-users.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './sharing-users.component.scss'
 })
 export class SharingUsersComponent implements OnInit {

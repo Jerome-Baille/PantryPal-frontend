@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, OnInit, OnDestroy, inject } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, OnDestroy, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormGroup, FormControl, Validators, FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { BookService } from 'src/app/core/services/book.service';
 import { Book as BookModel } from 'src/app/shared/models/book.model';
@@ -25,6 +25,7 @@ import { LanguageService } from '../../../core/services/language.service';
     TranslateModule
 ],
   templateUrl: './book-form.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./book-form.component.scss'],
 })
 export class BookFormComponent implements OnInit, OnDestroy {

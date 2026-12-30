@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { RecipeService } from 'src/app/core/services/recipe.service';
 import { SnackbarService } from 'src/app/core/services/snackbar.service';
 import { getLocalStorageData, setLocalStorageData } from 'src/app/shared/helpers/local-storage.helper';
@@ -23,6 +23,7 @@ import { TranslateModule } from '@ngx-translate/core';
       TranslateModule
     ],
     templateUrl: './shopping-list.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrls: ['./shopping-list.component.scss'],
 })
 export class ShoppingListComponent implements OnInit {

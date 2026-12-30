@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -15,6 +15,7 @@ import { AuthService } from 'src/app/core/services/auth.service';
   standalone: true,
   imports: [FormsModule, MatCardModule, MatButtonModule, RouterLink, TranslateModule],
   templateUrl: './dev-login.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./dev-login.component.scss']
 })
 export class DevLoginComponent implements OnInit {

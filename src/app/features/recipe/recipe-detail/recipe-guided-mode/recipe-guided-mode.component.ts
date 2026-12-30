@@ -1,4 +1,4 @@
-import { Component, OnInit, HostListener, inject } from '@angular/core';
+import { Component, OnInit, HostListener, inject, ChangeDetectionStrategy } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef, MatDialogModule } from '@angular/material/dialog';
 
 import { MatButtonModule } from '@angular/material/button';
@@ -23,6 +23,7 @@ export interface GuidedModeData {
     TranslateModule
 ],
   templateUrl: './recipe-guided-mode.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./recipe-guided-mode.component.scss']
 })
 export class RecipeGuidedModeComponent implements OnInit {

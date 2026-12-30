@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, OnDestroy, ViewChild, signal, effect, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, ViewChild, signal, effect, inject, ChangeDetectionStrategy } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
@@ -31,6 +31,7 @@ import { FilterService } from 'src/app/core/services/filter.service';
     TranslateModule
   ],
   templateUrl: './filters.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./filters.component.scss'],
 })
 export class FiltersComponent implements OnInit, OnDestroy {

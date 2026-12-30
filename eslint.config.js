@@ -15,6 +15,8 @@ module.exports = defineConfig([
     ],
     processor: angular.processInlineTemplates,
     rules: {
+      // Components still rely on eager change detection: move them to OnPush one by one
+      "@angular-eslint/prefer-on-push-component-change-detection": "warn",
       "@angular-eslint/directive-selector": [
         "error",
         {

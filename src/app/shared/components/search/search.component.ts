@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Output, OnInit, OnDestroy, ElementRef, ViewChild, HostListener, inject } from '@angular/core';
+import { Component, EventEmitter, Output, OnInit, OnDestroy, ElementRef, ViewChild, HostListener, inject, ChangeDetectionStrategy } from '@angular/core';
 
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -20,6 +20,7 @@ import { trigger, style, transition, animate } from '@angular/animations';
 ],
   templateUrl: './search.component.html',
   styleUrl: './search.component.scss',
+  changeDetection: ChangeDetectionStrategy.Eager,
   animations: [
     trigger('slideInOut', [
       transition(':enter', [

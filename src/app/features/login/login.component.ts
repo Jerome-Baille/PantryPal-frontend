@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, ChangeDetectionStrategy } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { environment } from 'src/environments/environment';
 
@@ -14,6 +14,7 @@ import { LanguageService } from 'src/app/core/services/language.service';
     standalone: true,
     imports: [MatCardModule, MatButtonModule, RouterLink, TranslateModule],
     templateUrl: './login.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrls: ['./login.component.scss']
 })
 export class LoginComponent implements OnInit, OnDestroy {

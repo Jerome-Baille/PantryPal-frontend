@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { MatDialogRef, MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ItemService } from 'src/app/core/services/item.service';
@@ -25,6 +25,7 @@ export interface SectionDialogData {
     MatProgressSpinnerModule
 ],
   templateUrl: './section-dialog.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./section-dialog.component.scss']
 })
 export class SectionDialogComponent {

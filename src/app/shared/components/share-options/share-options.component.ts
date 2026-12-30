@@ -1,4 +1,4 @@
-import { Component, Input, inject } from '@angular/core';
+import { Component, Input, inject, ChangeDetectionStrategy } from '@angular/core';
 import { RecipeService } from 'src/app/core/services/recipe.service';
 import { SnackbarService } from 'src/app/core/services/snackbar.service';
 
@@ -14,6 +14,7 @@ import { SharingUsersDialogComponent } from '../sharing-users-dialog/sharing-use
     standalone: true,
     imports: [MatIconModule, MatMenuModule, MatButtonModule, MatDialogModule, TranslateModule],
     templateUrl: './share-options.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrls: ['./share-options.component.scss']
 })
 export class ShareOptionsComponent {
