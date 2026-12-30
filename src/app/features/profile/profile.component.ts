@@ -190,7 +190,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
     this.isDeletingAllLinks = true;
     this.shareService.bulkDeleteShareLinks(status).subscribe({
       next: (response) => {
-        this.snackbarService.showSuccess(`${response.deletedCount || 'All'} ${status} share links deleted successfully`);
+        this.snackbarService.showSuccess(`${response.deletedCount} ${status} share links deleted successfully`);
         this.loadShareLinks();
         this.isDeletingAllLinks = false;
       },

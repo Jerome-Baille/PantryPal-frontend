@@ -1,9 +1,9 @@
-import { Component, OnInit, OnDestroy, ViewChild, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, ChangeDetectionStrategy } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
 import { MatPaginator, PageEvent } from '@angular/material/paginator';
-import { Observable, Subject, Subscription } from 'rxjs';
-import { map, startWith, debounceTime, takeUntil } from 'rxjs/operators';
-import { RecipeService } from '../../../core/services/recipe.service';
+import { BehaviorSubject, Observable, Subject, combineLatest, of } from 'rxjs';
+import { catchError, distinctUntilChanged, map, startWith, switchMap, takeUntil } from 'rxjs/operators';
+import { RecipeListFilters, RecipeService } from '../../../core/services/recipe.service';
 import { SearchService } from '../../../core/services/search.service';
 import { SnackbarService } from '../../../core/services/snackbar.service';
 import { MatIconModule } from '@angular/material/icon';
@@ -22,7 +22,13 @@ import { IngredientService } from 'src/app/core/services/ingredient.service';
 import { TranslateModule } from '@ngx-translate/core';
 import { FavoriteService } from '../../../core/services/favorite.service';
 import { getLocalStorageData, setLocalStorageData } from '../../../shared/helpers/local-storage.helper';
-import { FilterService } from 'src/app/core/services/filter.service';
+import { FilterOptions, FilterService } from 'src/app/core/services/filter.service';
+
+interface ListRequest {
+    page: number;
+    limit: number;
+    filters: RecipeListFilters;
+}
 
 // Local storage key for page size
 const PAGE_SIZE_KEY = 'recipesPageSize';
@@ -59,21 +65,19 @@ export class RecipeListComponent implements OnInit, OnDestroy {
     private bookService = inject(BookService);
     private ingredientService = inject(IngredientService);
 
-    @ViewChild(MatPaginator) paginator!: MatPaginator;
-    
     // Services
     private filterService = inject(FilterService);
     
     // Subscription management
     private destroy$ = new Subject<void>();
-    private subscriptions = new Subscription();
+    private pageSize$ = new BehaviorSubject(getLocalStorageData<number>(PAGE_SIZE_KEY) || 0);
     
-    recipes: { id: number; title: string }[] = [];
+    recipes: { id: number; title: string; thumbnail?: string }[] = [];
     totalRecipes = 0;
     pageSize = 10;
     currentPage = 0;
     pageSizeOptions: number[] = [5, 10, 25, 50];
-    isSearchActive = false;
+    searchValue = '';
     books: { id: number; title: string; author: string }[] = [];
     ingredients: string[] = [];
     isFavoritesView = false;
@@ -116,140 +120,96 @@ export class RecipeListComponent implements OnInit, OnDestroy {
             startWith(''),
             map(value => this.filterMealTypes(value || ''))
         );
-        
-        // Subscribe to filter changes from service with debounce to prevent multiple calls
-        this.filterService.activeFilters.pipe(
-            debounceTime(100),
-            takeUntil(this.destroy$)
-        ).subscribe(filters => {
-            // Only reload if component is initialized and filters actually changed
-            if (filters && !this.isFavoritesView) {
-                this.loadRecipes();
-            }
-        });
     }
 
     ngOnInit() {
-        // Get page size from local storage or use default
-        const savedPageSize = getLocalStorageData<number>(PAGE_SIZE_KEY);
-        if (savedPageSize) {
-            this.pageSize = savedPageSize;
-        }
+        this.isFavoritesView = this.route.snapshot.url[0]?.path === 'favorites';
 
-        this.route.url.pipe(takeUntil(this.destroy$)).subscribe(url => {
-            this.isFavoritesView = url[0]?.path === 'favorites';
-            if (this.isFavoritesView) {
-                this.loadFavorites();
-            } else {
-                this.route.queryParams.pipe(takeUntil(this.destroy$)).subscribe(params => {
-                    this.currentPage = parseInt(params['page'] || '1') - 1;
-                    // Only override pageSize from URL if there's no saved preference
-                    if (!savedPageSize && params['limit']) {
-                        this.pageSize = parseInt(params['limit']);
-                    }
-                    this.loadRecipes();
-                });
-            }
+        this.getListRequests().pipe(
+            distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
+            // A new request cancels the previous one, so an old response can never replace a newer one
+            switchMap(request => this.loadPage(request)),
+            takeUntil(this.destroy$)
+        ).subscribe(response => {
+            this.recipes = response.recipes;
+            this.totalRecipes = response.totalRecipes;
         });
 
-        // Load filter data if not in favorites view
         if (!this.isFavoritesView) {
             this.loadFilterData();
         }
-
-        // Only subscribe to search if not in favorites view
-        if (!this.isFavoritesView) {
-            this.searchService.searchValue$.pipe(
-                debounceTime(300),
-                takeUntil(this.destroy$)
-            ).subscribe(searchValue => {
-                if (searchValue) {
-                    this.searchRecipes(searchValue);
-                } else {
-                    this.isSearchActive = false;
-                    this.loadRecipes();
-                }
-            });
-        }
     }
 
-    loadRecipes() {
-        const filters = this.filterService.getFilters();
-        const selectedQueryParams = Object.entries(filters)
-            .filter((entry) => entry[1])
-            .map(([key, value]) => `${key}=${value}`);
+    // What to display, from the URL, the page size, the filters and the search.
+    // Changing the filters or the search goes back to the first page.
+    private getListRequests(): Observable<ListRequest> {
+        const noFilters: FilterOptions = {};
+        let currentFilters: string | undefined;
 
-        this.recipeService.getRecipes(this.currentPage + 1, this.pageSize, selectedQueryParams).subscribe({
-            next: (response) => {
-                this.recipes = response.recipes;
-                this.totalRecipes = response.totalRecipes;
-                if (this.paginator) {
-                    this.paginator.pageIndex = response.currentPage - 1;
-                    this.paginator.length = response.totalRecipes;
+        return combineLatest([
+            this.route.queryParams,
+            this.pageSize$,
+            this.isFavoritesView ? of(noFilters) : this.filterService.activeFilters,
+            this.isFavoritesView ? of('') : this.searchService.searchValue$
+        ]).pipe(
+            map(([params, savedPageSize, activeFilters, searchValue]) => {
+                const filters: RecipeListFilters = { ...activeFilters, title: searchValue.trim() || undefined };
+                const filtersKey = JSON.stringify(filters);
+                const filtersChanged = currentFilters !== undefined && currentFilters !== filtersKey;
+                currentFilters = filtersKey;
+
+                this.searchValue = filters.title ?? '';
+                this.pageSize = savedPageSize || parseInt(params['limit'], 10) || 10;
+                this.currentPage = filtersChanged ? 0 : Math.max((parseInt(params['page'], 10) || 1) - 1, 0);
+                if (filtersChanged && params['page'] && params['page'] !== '1') {
+                    this.router.navigate([], { relativeTo: this.route, queryParams: { page: 1 }, queryParamsHandling: 'merge' });
                 }
-            },
-            error: (error: unknown) => {
-                console.error(error);
-                this.recipes = [];
-            }
-        });
+
+                return { page: this.currentPage + 1, limit: this.pageSize, filters };
+            })
+        );
     }
 
-    loadFavorites() {
-        this.favoriteService.getUsersFavorites().subscribe({
-            next: (response) => {
-                // Updated to extract data from response object
-                this.recipes = response.recipes;
-                this.totalRecipes = response.totalRecipes;
-                if (this.paginator) {
-                    this.paginator.pageIndex = response.currentPage - 1;
-                    this.paginator.length = response.totalRecipes;
-                }
-            },
-            error: (error: unknown) => {
+    private loadPage({ page, limit, filters }: ListRequest) {
+        const page$: Observable<{ recipes: { id: number; title: string }[]; totalRecipes: number }> = this.isFavoritesView
+            ? this.favoriteService.getUsersFavorites(page, limit)
+            : this.recipeService.getRecipes(page, limit, filters);
+
+        return page$.pipe(
+            catchError((error: unknown) => {
                 console.error(error);
-                this.snackbarService.showError('Failed to load favorites');
-                this.recipes = [];
-            }
-        });
+                if (this.isFavoritesView) {
+                    this.snackbarService.showError('Failed to load favorites');
+                }
+                return of({ recipes: [], totalRecipes: 0 });
+            })
+        );
+    }
+
+    clearSearch(): void {
+        this.searchService.setSearchValue('');
     }
 
     handlePageEvent(event: PageEvent) {
-        this.currentPage = event.pageIndex;
-        this.pageSize = event.pageSize;
-        
         // Save page size to local storage
-        setLocalStorageData(PAGE_SIZE_KEY, this.pageSize);
-        
+        setLocalStorageData(PAGE_SIZE_KEY, event.pageSize);
+
         this.router.navigate([], {
             relativeTo: this.route,
             queryParams: { 
-                page: this.currentPage + 1,
-                limit: this.pageSize 
+                page: event.pageIndex + 1,
+                limit: event.pageSize 
             },
             queryParamsHandling: 'merge'
+        }).then(() => {
+            if (event.pageSize !== this.pageSize$.value) {
+                this.pageSize$.next(event.pageSize);
+            }
         });
     }
 
     goToRecipeDetails(id: number): void {
         this.router.navigate(['/recipe/detail', id]);
-    }
-
-    searchRecipes(searchValue: string): void {
-        this.isSearchActive = true;
-
-        this.recipeService.searchRecipes(searchValue).subscribe({
-            next: (recipes) => {
-                this.recipes = recipes;
-            },
-            error: (error) => {
-                this.snackbarService.showError(error.error.error);
-                this.loadRecipes();
-            },
-            complete: () => {
-                this.isSearchActive = false;
-            }
-        });
     }
 
     // Utility method to check if component state is in sync with service
@@ -478,12 +438,11 @@ export class RecipeListComponent implements OnInit, OnDestroy {
         if (recipe.thumbnail) {
             return `${recipe.thumbnail}`;
         }
-        return 'assets/icons/icon-512x512.png'; // Fallback image
+        return 'assets/images/recipe-placeholder.webp';
     }
 
     ngOnDestroy(): void {
         this.destroy$.next();
         this.destroy$.complete();
-        this.subscriptions.unsubscribe();
     }
 }

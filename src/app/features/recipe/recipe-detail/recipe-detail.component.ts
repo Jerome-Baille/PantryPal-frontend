@@ -66,6 +66,9 @@ export class RecipeDetailComponent implements OnInit, OnDestroy {
     error: unknown = null;
     recipeTime: { name: string; time: number; showTimer: boolean }[] = [];
     dataSource: { name: string; time: number }[] = [];
+    // Computed when the recipe or the servings change, not at every change detection
+    isolatedInstructions: string[] = [];
+    groupedIngredients: { section: string, ingredients: RecipeIngredient[], sectionDisplayOrder: number }[] = [];
     displayedColumns!: string[];
     names: string[] = [];
     timeUnits: string[] = [];
@@ -122,6 +125,8 @@ export class RecipeDetailComponent implements OnInit, OnDestroy {
                 this.names = this.recipeTime.map(row => row.name);
                 // Reset servings multiplier when loading a new recipe
                 this.servingsMultiplier = 1;
+                this.isolatedInstructions = this.getInstructions();
+                this.groupedIngredients = this.groupIngredients();
                 // Load completed steps from localStorage
                 this.storageKey = `recipe-${id}-completed-steps`;
                 this.loadCompletedSteps();
@@ -200,7 +205,7 @@ export class RecipeDetailComponent implements OnInit, OnDestroy {
         });
     }
 
-    get isolatedInstructions(): string[] {
+    private getInstructions(): string[] {
         if (!this.recipe?.instructions) {
             return [];
         }
@@ -242,8 +247,8 @@ export class RecipeDetailComponent implements OnInit, OnDestroy {
         }
     }
 
-    // Add a getter to group ingredients by section
-    get groupedIngredients(): { section: string, ingredients: RecipeIngredient[], sectionDisplayOrder: number }[] {
+    // Group ingredients by section
+    private groupIngredients(): { section: string, ingredients: RecipeIngredient[], sectionDisplayOrder: number }[] {
         if (!this.recipe?.RecipeIngredients) return [];
         const groups: Record<string, { sectionDisplayOrder: number; ingredients: RecipeIngredient[] }> = {};
         this.recipe.RecipeIngredients.forEach((item: RecipeIngredient) => {
@@ -282,6 +287,7 @@ export class RecipeDetailComponent implements OnInit, OnDestroy {
 
     onServingsChange(multiplier: number): void {
         this.servingsMultiplier = multiplier;
+        this.groupedIngredients = this.groupIngredients();
     }
 
     toggleFavorite(): void {

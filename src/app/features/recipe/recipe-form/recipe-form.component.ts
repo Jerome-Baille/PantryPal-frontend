@@ -339,8 +339,8 @@ export class RecipeFormComponent implements OnInit, OnDestroy {
         this.snackbarService.showSuccess('Recipe created successfully!');
         this.router.navigate(['/recipe/detail', recipeId]);
       },
-      error: (error: { error?: { error?: { errors?: { message: string }[] } } }) => {
-        this.snackbarService.showError(error.error?.error?.errors?.[0]?.message || 'Error creating recipe');
+      error: (error: { error?: { error?: string; message?: string } }) => {
+        this.snackbarService.showError(error.error?.error || error.error?.message || 'Error creating recipe');
         console.error('Error creating recipe:', error);
       }
     });
@@ -364,19 +364,15 @@ export class RecipeFormComponent implements OnInit, OnDestroy {
     );
   }
 
-  // Création séquentielle pour conserver l'ordre d'affichage dans chaque section
+  // L'ordre d'envoi donne l'ordre d'affichage dans chaque section
   private createIngredientsInOrder(recipeId: number, ingredients: FormIngredient[], sectionIds: Map<number, number>): Observable<unknown> {
-    if (ingredients.length === 0) {
-      return of(null);
-    }
-    const ordered = [...ingredients].sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
-    return concat(
-      ...ordered.map(ingredient => {
+    const ordered = [...ingredients]
+      .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0))
+      .map(ingredient => {
         const tempId = ingredient.recipeSectionId;
-        const realSectionId = tempId != null ? sectionIds.get(tempId) : undefined;
-        return this.ingredientService.createIngredient(recipeId, { ...ingredient, recipeSectionId: realSectionId } as RecipeIngredient);
-      })
-    ).pipe(toArray());
+        return { ...ingredient, recipeSectionId: tempId != null ? sectionIds.get(tempId) : undefined } as RecipeIngredient;
+      });
+    return this.ingredientService.createIngredients(ordered, recipeId);
   }
 
   private createTimers(recipeId: number, timers: TimerFormValue[]): Observable<unknown> {
@@ -429,6 +425,7 @@ export class RecipeFormComponent implements OnInit, OnDestroy {
 
     // Process ingredient updates and creations
     const ingredientsArray = this.recipeForm.get('ingredients') as FormArray;
+    const newIngredients: RecipeIngredient[] = [];
     ingredientsArray.controls.forEach(control => {
       const id = control.get('id')?.value;
       if (id && control.dirty) {
@@ -452,12 +449,12 @@ export class RecipeFormComponent implements OnInit, OnDestroy {
           );
         }
       } else if (!id) {
-        // Create new ingredient
-        ingredientObservables.push(
-          this.ingredientService.createIngredient(recipeId, control.value)
-        );
+        newIngredients.push(control.value);
       }
     });
+    if (newIngredients.length > 0) {
+      ingredientObservables.push(this.ingredientService.createIngredients(newIngredients, recipeId));
+    }
 
     // Process timers: update only dirty timers or create new ones.
     const timersFormArray = this.recipeForm.get('timers') as FormArray;

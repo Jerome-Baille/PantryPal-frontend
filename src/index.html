@@ -16,17 +16,11 @@
     <meta name="author" content="Jerome BAILLE" />
     <meta name="robots" content="index, follow" />
     <link rel="icon" type="image/png" href="favicon.png" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Only the icons listed in icon_names are downloaded (the full font weighs 1 MB).
+         To use a new icon, add its name to the list, in alphabetical order. -->
     <link
-      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined"
-      rel="stylesheet"
-    />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500&amp;display=swap"
-      rel="stylesheet"
-    />
-    <link
-      href="https://fonts.googleapis.com/icon?family=Material+Icons"
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&amp;icon_names=account_circle,add,add_circle,add_photo_alternate,add_shopping_cart,arrow_back,arrow_forward,auto_delete,block,cancel,check,check_circle,chevron_right,clear_all,close,content_copy,delete,delete_forever,delete_outline,drag_indicator,edit,fastfood,favorite,format_list_numbered,info,label,language,link,link_off,logout,manage_accounts,menu_book,more_vert,no_accounts,pause,people,person,picture_as_pdf,play_arrow,play_circle,radio_button_unchecked,refresh,remove,restart_alt,restaurant,restaurant_menu,schedule,search,search_off,settings_backup_restore,share,shopping_cart,skillet,sticky_note_2,stop,sync,timer,visibility&amp;display=block"
       rel="stylesheet"
     />
     <meta name="theme-color" content="#1976d2" />
@@ -40,6 +34,9 @@
     font-src 'self' data: https://fonts.gstatic.com;
     connect-src 'self' https://auth.jerome-baille.fr http://localhost:3000;
     img-src * data: blob:;
+    object-src 'none';
+    base-uri 'self';
+    form-action 'self';
   "
     />
   </head>

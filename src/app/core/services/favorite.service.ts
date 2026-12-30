@@ -4,7 +4,7 @@ import { environment } from 'src/environments/environment';
 import { Observable } from 'rxjs';
 
 interface FavoriteResponse {
-  recipes: { id: number; title: string }[];
+  recipes: { id: number; title: string; thumbnail?: string }[];
   totalRecipes: number;
   currentPage: number;
 }
@@ -25,7 +25,7 @@ export class FavoriteService {
     return this.http.delete(`${this.favoriteURL}/remove/${recipeId}`, { withCredentials: true });
   }
 
-  getUsersFavorites(): Observable<FavoriteResponse> {
-    return this.http.get<FavoriteResponse>(`${this.favoriteURL}/user`, { withCredentials: true });
+  getUsersFavorites(page = 1, limit = 10): Observable<FavoriteResponse> {
+    return this.http.get<FavoriteResponse>(`${this.favoriteURL}/user`, { params: { page, limit }, withCredentials: true });
   }
 }

@@ -22,7 +22,7 @@ export interface ShareLink {
   isAccepted: boolean;
   type: 'recipe' | 'global';
   status: string;
-  recipe?: {
+  Recipe?: {
     title: string;
   };
 }
@@ -87,8 +87,8 @@ interface RecipeShare {
 export class ShareService {
   private http = inject(HttpClient);
 
-  private shareBaseUrl = 'https://pantry-pal.jerome-baille.fr/api/shares';
-  private authBaseUrl = 'https://auth.jerome-baille.fr/api';
+  private shareBaseUrl = `${environment.pantryPalBaseURL}/shares`;
+  private authBaseUrl = environment.authBaseURL;
   private recipesURL = environment.recipesURL;
 
   createRecipeShareLink(recipeId?: number | null, permissionLevel: 'read' | 'edit' = 'read', expiresInDays = 7): Observable<{ token: string; shareUrl: string }> {

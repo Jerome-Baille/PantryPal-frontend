@@ -35,8 +35,11 @@ export class TimerComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.displayTime = this.formatTime(this.timerInfo.timeInSeconds);
+  }
 
-    // Preload the audio file
+  // The alarm is a large file: load it when a timer starts, not when it is displayed
+  private loadAlarm(): void {
+    if (this.audio) return;
     this.audio = new Audio('assets/sounds/oversimplified-alarm-clock-113180.mp3');
     this.audio.loop = true;
     this.audio.load();
@@ -68,6 +71,7 @@ export class TimerComponent implements OnInit, OnDestroy {
 
   startTimer(): void {
     if (!this.timerRunning) {
+      this.loadAlarm();
       // Resume the timer if it was paused
       if (this.timePaused > 0) {
         this.startTimerWithCountdown(this.remainingTimeInSeconds - Math.floor(this.timePaused / 1000));

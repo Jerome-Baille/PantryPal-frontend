@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, catchError, forkJoin, map, of, throwError } from 'rxjs';
+import { Observable, of } from 'rxjs';
 import { RecipeIngredient } from 'src/app/shared/models/recipe-ingredient.model';
 import { environment } from 'src/environments/environment';
 
@@ -12,28 +12,20 @@ export class IngredientService {
 
   private ingredientsURL = environment.ingredientsURL;
 
-  createIngredients(ingredients: RecipeIngredient[], recipeId: number): Observable<RecipeIngredient[]> {
+  // Create all the ingredients of a recipe with a single request, in the given order
+  createIngredients(ingredients: RecipeIngredient[], recipeId: number): Observable<unknown> {
     if (ingredients.length === 0) {
       return of([]);
     }
 
-    const ingredientObservables = ingredients.map((ingredient) => {
-      return this.createIngredient(recipeId, ingredient).pipe(
-        map((response) => response),
-        catchError((error) => throwError(() => error))
-      );
-    });
-    return forkJoin(ingredientObservables);
-  }
-
-  createIngredient(recipeId: number, ingredient: RecipeIngredient): Observable<RecipeIngredient> {
-    return this.http.post<RecipeIngredient>(`${this.ingredientsURL}`, {
+    const body = ingredients.map(ingredient => ({
       name: ingredient.Ingredient?.name,
-      recipeId: recipeId,
+      recipeId,
       quantity: ingredient.quantity || 1,
       unit: ingredient.unit || 'unit',
       recipeSectionId: ingredient.recipeSectionId || null
-    }, { withCredentials: true });
+    }));
+    return this.http.post(this.ingredientsURL, body, { params: { recipeId }, withCredentials: true });
   }
 
   getSetOfIngredients(): Observable<string[]> {

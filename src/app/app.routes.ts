@@ -1,28 +1,21 @@
 import { Routes } from '@angular/router';
-import { ShoppingListComponent } from './features/shopping-list/shopping-list.component';
 import { RecipeListComponent } from './features/recipe/recipe-list/recipe-list.component';
-import { RecipeFormComponent } from './features/recipe/recipe-form/recipe-form.component';
-import { RecipeDetailComponent } from './features/recipe/recipe-detail/recipe-detail.component';
-import { ProfileComponent } from './features/profile/profile.component';
 import { authGuard } from './core/guards/auth.guard';
 import { environment } from 'src/environments/environment';
-import { LoginComponent } from './features/login/login.component';
-import { AfterLoginComponent } from './features/login/after-login.component';
-import { AfterRegisterComponent } from './features/login/after-register.component';
-import { ShareAcceptComponent } from './features/share/share-accept/share-accept.component';
 
+// The recipe list is the home page: every other page is loaded on demand
 const baseRoutes: Routes = [
-    { path: 'shopping/list', component: ShoppingListComponent, canActivate: [authGuard] },
-    { path: 'recipe/create', component: RecipeFormComponent, canActivate: [authGuard] },
+    { path: 'shopping/list', loadComponent: () => import('./features/shopping-list/shopping-list.component').then(m => m.ShoppingListComponent), canActivate: [authGuard] },
+    { path: 'recipe/create', loadComponent: () => import('./features/recipe/recipe-form/recipe-form.component').then(m => m.RecipeFormComponent), canActivate: [authGuard] },
     { path: 'recipe/list', component: RecipeListComponent, canActivate: [authGuard] },
-    { path: 'recipe/detail/:id', component: RecipeDetailComponent, canActivate: [authGuard] },
-    { path: 'recipe/update/:id', component: RecipeFormComponent, canActivate: [authGuard] },
-    { path: 'auth/login', component: LoginComponent },
-    { path: 'auth/after-login', component: AfterLoginComponent },
-    { path: 'auth/after-register', component: AfterRegisterComponent },
-    { path: 'profile', component: ProfileComponent, canActivate: [authGuard] },
+    { path: 'recipe/detail/:id', loadComponent: () => import('./features/recipe/recipe-detail/recipe-detail.component').then(m => m.RecipeDetailComponent), canActivate: [authGuard] },
+    { path: 'recipe/update/:id', loadComponent: () => import('./features/recipe/recipe-form/recipe-form.component').then(m => m.RecipeFormComponent), canActivate: [authGuard] },
+    { path: 'auth/login', loadComponent: () => import('./features/login/login.component').then(m => m.LoginComponent) },
+    { path: 'auth/after-login', loadComponent: () => import('./features/login/after-login.component').then(m => m.AfterLoginComponent) },
+    { path: 'auth/after-register', loadComponent: () => import('./features/login/after-register.component').then(m => m.AfterRegisterComponent) },
+    { path: 'profile', loadComponent: () => import('./features/profile/profile.component').then(m => m.ProfileComponent), canActivate: [authGuard] },
     { path: "favorites", component: RecipeListComponent, canActivate: [authGuard] },
-    { path: 'share/accept/:token', component: ShareAcceptComponent },
+    { path: 'share/accept/:token', loadComponent: () => import('./features/share/share-accept/share-accept.component').then(m => m.ShareAcceptComponent) },
     { path: '', pathMatch: 'full', redirectTo: 'recipe/list' }
 ];
 

@@ -27,6 +27,13 @@ interface RecipeResponse {
   thumbnail?: string;
 }
 
+export interface RecipeListFilters {
+  title?: string;
+  bookIds?: string;
+  ingredientNames?: string;
+  typeOfMeals?: string;
+}
+
 interface RecipesListResponse {
   recipes: Recipe[];
   totalRecipes: number;
@@ -53,7 +60,6 @@ export class RecipeService {
   private ingredientService = inject(IngredientService);
 
   private recipesURL = environment.recipesURL;
-  searchResults: SearchResult[] = [];
 
   createRecipe(book: Book, recipe: RecipeFormData, ingredients: RecipeIngredient[], _timers: unknown[], image?: File): Observable<RecipeResponse> {
     return this.bookService.createBook(book).pipe(
@@ -94,15 +100,12 @@ export class RecipeService {
     );
   }
 
-  getRecipes(page = 1, limit = 10, selectedQueryParams?: string[]): Observable<RecipesListResponse> {
-    let queryParams = [`page=${page}`, `limit=${limit}`];
-    
-    if (selectedQueryParams && selectedQueryParams.length > 0) {
-      queryParams = queryParams.concat(selectedQueryParams);
-    }
-
-    const endpoint = `${this.recipesURL}?${queryParams.join('&')}`;
-    return this.http.get<RecipesListResponse>(endpoint, { withCredentials: true });
+  getRecipes(page = 1, limit = 10, filters: RecipeListFilters = {}): Observable<RecipesListResponse> {
+    const activeFilters = Object.fromEntries(Object.entries(filters).filter(([, value]) => value)) as Record<string, string>;
+    return this.http.get<RecipesListResponse>(this.recipesURL, {
+      params: { page, limit, ...activeFilters },
+      withCredentials: true
+    });
   }
 
   getRecipe(id: number): Observable<Recipe & { isFavorited?: boolean; RecipeIngredients?: unknown[] }> {
@@ -130,34 +133,14 @@ export class RecipeService {
     return this.http.delete<void>(`${this.recipesURL}/${id}`, { withCredentials: true });
   }
 
-  searchRecipes(search: string): Observable<SearchResult[]> {
-    return this.http.get<SearchResult[]>(`${this.recipesURL}/search?title=${search}`, { withCredentials: true }).pipe(
-      map((recipes) => {
-        this.searchResults = recipes; // Assign search results to searchResults property
-        return recipes;
-      }),
-      catchError((error) => {
-        return throwError(() => error);
-      })
-    );
-  }
-
   searchRecipesForDropdown(search: string, limit = 8): Observable<SearchResult[]> {
-    // Use the same endpoint as the working search but limit results for dropdown
-    return this.searchRecipes(search).pipe(
-      map((recipes: SearchResult[]) => {
-        // Limit results to the specified number for dropdown
-        return Array.isArray(recipes) ? recipes.slice(0, limit) : [];
-      }),
-      catchError(() => {
-        // Return empty array instead of throwing error to show "no results" UI
-        return of([]);
-      })
+    return this.http.get<SearchResult[]>(`${this.recipesURL}/search`, {
+      params: { title: search, limit },
+      withCredentials: true
+    }).pipe(
+      // Return empty array instead of throwing error to show "no results" UI
+      catchError(() => of([]))
     );
-  }
-
-  getSearchResults(): SearchResult[] {
-    return this.searchResults;
   }
 
   downloadRecipeAsPDF(recipe: { id: number }, lang: string): Observable<Blob> {

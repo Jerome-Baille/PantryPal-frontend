@@ -14,6 +14,16 @@
         {{ "CLEAR" | translate }}
       </button>
     </div>
+    @if (searchValue) {
+    <mat-chip-set>
+      <mat-chip (removed)="clearSearch()" removable class="custom-chip search-chip">
+        « {{ searchValue }} »
+        <button matChipRemove type="button" [attr.aria-label]="'CLEAR' | translate">
+          <span class="material-symbols-outlined">cancel</span>
+        </button>
+      </mat-chip>
+    </mat-chip-set>
+    }
     <div class="filters-grid">
       <!-- Books Filter -->
       <div class="filter-group">
@@ -147,10 +157,7 @@
           role="button"
           [attr.aria-label]="'View ' + recipe.title"
         >
-        <picture>
-          <source [srcset]="getThumbnailUrl(recipe)">
-          <img [src]="getThumbnailUrl(recipe)" [alt]="recipe.title" class="recipe-thumbnail" loading="lazy">
-        </picture>
+        <img loading="lazy" [src]="getThumbnailUrl(recipe)" [alt]="recipe.title" class="recipe-thumbnail">
         </div>
         <div
           class="recipe-content"

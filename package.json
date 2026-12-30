@@ -26,7 +26,6 @@
     "@capacitor/core": "^5.7.8",
     "@ngx-translate/core": "^16.0.4",
     "@ngx-translate/http-loader": "^16.0.1",
-    "pdfmake": "^0.2.23",
     "rxjs": "~7.8.0",
     "tslib": "^2.9.1",
     "zone.js": "^0.15.1"
@@ -37,7 +36,6 @@
     "@angular/compiler-cli": "^22.3.4",
     "@capacitor/cli": "^5.7.8",
     "@types/jasmine": "~4.3.0",
-    "@types/pdfmake": "^0.2.13",
     "angular-eslint": "22.9.0",
     "eslint": "^9.39.5",
     "istanbul-lib-instrument": "^6.0.3",
